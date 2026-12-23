@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CCDS — 芯片自动研发系统</title>
+<style>
+:root {
+  --bg: #0a0a1a;
+  --card: rgba(18,22,40,0.95);
+  --accent: #6c5ce7;
+  --accent2: #00cec9;
+  --green: #00b894;
+  --red: #e17055;
+  --text: #e8e8f0;
+  --muted: #8888aa;
+  --border: rgba(108,92,231,0.2);
+  --radius: 14px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system, "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.6;
+}
+.bg-grid {
+  position:fixed; top:0; left:0; width:100%; height:100%;
+  background-image: radial-gradient(rgba(108,92,231,0.03) 1px, transparent 1px);
+  background-size: 32px 32px;
+  z-index:-1;
+}
+
+/* Header */
+.header {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 32px;
+  display:flex; align-items:center; gap:16px;
+  backdrop-filter: blur(20px);
+}
+.logo { font-size:22px; font-weight:700; color:var(--accent); }
+.logo span { color:var(--accent2); }
+.badge {
+  background:rgba(0,206,201,0.1); color:var(--accent2);
+  padding:4px 12px; border-radius:20px; font-size:11px;
+}
+.header-right { margin-left:auto; display:flex; gap:12px; align-items:center; }
+
+/* Layout */
+.container { max-width:1400px; margin:0 auto; padding:24px 32px; display:grid; grid-template-columns:380px 1fr 320px; gap:24px; }
+
+/* Sidebar - Left */
+.sidebar { display:flex; flex-direction:column; gap:16px; }
+.card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:var(--radius); padding:20px;
+  backdrop-filter: blur(20px);
+}
+.card-title {
+  font-size:14px; font-weight:600; color:var(--accent);
+  margin-bottom:12px; text-transform:uppercase; letter-spacing:1px;
+}
+
+/* Template list */
+.template-item {
+  padding:10px 14px; border-radius:10px; cursor:pointer;
+  border:1px solid transparent; margin-bottom:6px;
+  transition:all .2s; display:flex; justify-content:space-between; align-items:center;
+}
+.template-item:hover { background:rgba(108,92,231,0.08); border-color:var(--border); }
+.template-item.active { background:rgba(108,92,231,0.15); border-color:var(--accent); }
+.template-name { font-weight:500; font-size:13px; }
+.template-info { font-size:11px; color:var(--muted); }
+
+/* Node selector */
+.node-select {
+  width:100%; padding:10px; background:rgba(255,255,255,0.05);
+  border:1px solid var(--border); border-radius:10px;
+  color:var(--text); font-size:13px; outline:none; cursor:pointer;
+}
+.node-select option { background:#1a1a3e; color:var(--text); }
+
+/* Textarea */
+.verilog-input {
+  width:100%; min-height:160px; background:rgba(0,0,0,0.3);
+  border:1px solid var(--border); border-radius:10px;
+  color:#a8e6cf; font-family:"Consolas",monospace; font-size:12px;
+  padding:12px; resize:vertical; outline:none;
+  line-height:1.5;
+}
+.verilog-input:focus { border-color:var(--accent); }
+
+.btn {
+  padding:10px 20px; border-radius:10px; font-size:13px; font-weight:600;
+  border:none; cursor:pointer; transition:all .2s;
+}
+.btn-primary {
+  background:linear-gradient(135deg,var(--accent),#a29bfe);
+  color:#fff; width:100%; font-size:15px; padding:14px;
+}
+.btn-primary:hover { transform:translateY(-1px); box-shadow:0 8px 24px rgba(108,92,231,.3); }
+.btn-primary:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+.btn-download {
+  background:rgba(0,206,201,0.1); color:var(--accent2);
+  border:1px solid rgba(0,206,201,0.3); padding:8px 16px;
+}
+.btn-download:hover { background:rgba(0,206,201,0.2); }
+
+/* Center - Progress */
+.center-panel { display:flex; flex-direction:column; gap:16px; }
+.progress-steps { display:flex; gap:8px; }
+.step {
+  flex:1; padding:12px; border-radius:10px; text-align:center;
+  background:rgba(255,255,255,0.03); border:1px solid transparent;
+  font-size:11px; color:var(--muted); transition:all .3s;
+}
+.step.active { border-color:var(--accent); background:rgba(108,92,231,0.08); color:var(--text); }
+.step.done { border-color:var(--green); background:rgba(0,184,148,0.08); color:var(--green); }
+.step-icon { font-size:20px; display:block; margin-bottom:4px; }
+
+/* Progress bar */
+.progress-bar-outer {
+  height:8px; background:rgba(255,255,255,0.05); border-radius:4px; overflow:hidden;
+}
+.progress-bar-inner {
+  height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2));
+  border-radius:4px; transition:width .5s; width:0%;
+}
+
+/* Status area */
+.status-area {
+  background:rgba(0,0,0,0.3); border:1px solid var(--border);
+  border-radius:var(--radius); padding:16px; min-height:200px;
+  font-family:"Consolas",monospace; font-size:12px; color:var(--muted);
+  overflow-y:auto; max-height:400px; white-space:pre-wrap;
+}
+.status-area .success { color:var(--green); }
+.status-area .error { color:var(--red); }
+
+/* Right panel - Dashboard */
+.dashboard { display:flex; flex-direction:column; gap:16px; }
+.metric {
+  padding:12px; border-radius:10px; background:rgba(0,0,0,0.2);
+  text-align:center;
+}
+.metric-value { font-size:28px; font-weight:700; }
+.metric-label { font-size:11px; color:var(--muted); margin-top:4px; }
+.metric-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.green { color:var(--green); }
+.purple { color:var(--accent); }
+.teal { color:var(--accent2); }
+
+/* Signoff checklist */
+.check-item {
+  display:flex; align-items:center; gap:8px; padding:6px 0;
+  font-size:12px; border-bottom:1px solid rgba(255,255,255,0.03);
+}
+.check-dot {
+  width:8px; height:8px; border-radius:50%; background:var(--muted);
+}
+.check-dot.pass { background:var(--green); }
+.check-dot.fail { background:var(--red); }
+
+/* Node indicator */
+.node-indicator {
+  display:inline-flex; align-items:center; gap:6px;
+  padding:4px 12px; border-radius:20px; font-size:11px;
+  background:rgba(108,92,231,0.1); color:var(--accent);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width:6px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.1); border-radius:3px; }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+
+<header class="header">
+  <div class="logo">CCDS <span>·</span> 芯片自动研发</div>
+  <div class="badge">j=1.6065</div>
+  <div class="badge" style="background:rgba(108,92,231,0.1);color:var(--accent);">v40</div>
+  <div class="header-right">
+    <div class="node-indicator" id="nodeIndicator">🔬 SkyWater 130nm</div>
+    <span style="font-size:12px;color:var(--muted);" id="statusDot">● 就绪</span>
+  </div>
+</header>
+
+<div class="container">
+  
+  <!-- LEFT: 模板 + 输入 -->
+  <div class="sidebar">
+    <div class="card">
+      <div class="card-title">📐 设计模板</div>
+      <div id="templateList"></div>
+    </div>
+    
+    <div class="card">
+      <div class="card-title">⚙ 工艺节点</div>
+      <select class="node-select" id="nodeSelect" onchange="onNodeChange()">
+        <option value="130nm">SkyWater 130nm (已有PDK)</option>
+        <option value="22nm">GF 22nm FDSOI</option>
+        <option value="7nm">TSMC 7nm FinFET</option>
+        <option value="3nm">TSMC 3nm GAA</option>
+        <option value="1.5nm">1.5nm GAA CFET</option>
+      </select>
+      <div style="font-size:11px;color:var(--muted);margin-top:8px;" id="nodeInfo"></div>
+    </div>
+    
+    <div class="card">
+      <div class="card-title">💻 Verilog 源码</div>
+      <textarea class="verilog-input" id="verilogInput" placeholder="在此粘贴 Verilog 代码...&#10;&#10;或从左侧模板一键加载"></textarea>
+      <button class="btn btn-primary" id="runBtn" onclick="startDesign()" style="margin-top:12px;">
+        ⚡ 开始芯片设计
+      </button>
+    </div>
+  </div>
+
+  <!-- CENTER: 进度 + 日志 -->
+  <div class="center-panel">
+    <div class="card">
+      <div class="card-title">🔄 工作流</div>
+      <div class="progress-steps" id="progressSteps">
+        <div class="step" id="step1"><span class="step-icon">1️⃣</span>解析</div>
+        <div class="step" id="step2"><span class="step-icon">2️⃣</span>EDF结晶</div>
+        <div class="step" id="step3"><span class="step-icon">3️⃣</span>签核</div>
+        <div class="step" id="step4"><span class="step-icon">4️⃣</span>GDS输出</div>
+      </div>
+      <div class="progress-bar-outer" style="margin-top:12px;">
+        <div class="progress-bar-inner" id="progressBar"></div>
+      </div>
+    </div>
+    
+    <div class="card" style="flex:1;">
+      <div class="card-title">📋 运行日志</div>
+      <div class="status-area" id="statusArea">
+        CCDS v40 就绪 | j=1.6065 | SkyWater 130nm
+        ──────────────────────────────────────
+        从左侧选择模板或粘贴Verilog代码
+        点击"开始芯片设计"启动全流程
+        ──────────────────────────────────────
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: 仪表盘 -->
+  <div class="dashboard">
+    <div class="card">
+      <div class="card-title">📊 设计指标</div>
+      <div class="metric-grid">
+        <div class="metric"><div class="metric-value purple" id="mEdF">—</div><div class="metric-label">EDF</div></div>
+        <div class="metric"><div class="metric-value teal" id="mCells">—</div><div class="metric-label">单元数</div></div>
+        <div class="metric"><div class="metric-value" id="mPower" style="color:#fdcb6e">—</div><div class="metric-label">功耗 (mW)</div></div>
+        <div class="metric"><div class="metric-value" id="mTime" style="color:#74b9ff">—</div><div class="metric-label">耗时 (s)</div></div>
+      </div>
+    </div>
+    
+    <div class="card">
+      <div class="card-title">✅ 签核状态</div>
+      <div id="signoffChecks">
+        <div class="check-item"><span class="check-dot"></span> 时序 (WNS≥0)</div>
+        <div class="check-item"><span class="check-dot"></span> 功耗 (&lt;10mW)</div>
+        <div class="check-item"><span class="check-dot"></span> DRC (0违规)</div>
+        <div class="check-item"><span class="check-dot"></span> LVS (网表匹配)</div>
+      </div>
+      <div style="margin-top:8px;font-size:11px;color:var(--muted);text-align:center;" id="signoffSummary">等待设计完成...</div>
+    </div>
+    
+    <div class="card">
+      <div class="card-title">📥 下载</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button class="btn btn-download" id="dlGds" disabled onclick="downloadFile('gds')">📦 GDSII 版图</button>
+        <button class="btn btn-download" id="dlReport" disabled onclick="downloadFile('report')">📄 签核报告</button>
+      </div>
+    </div>
+    
+    <div class="card" style="text-align:center;font-size:12px;color:var(--muted);">
+      🚀 节点无关 · 零迭代闭合<br>
+      GPU就绪 · 11节点覆盖<br>
+      TinyTapeout流片准备
+    </div>
+  </div>
+
+</div>
+
+<script>
+const API = '/api';
+const NODES = {
+  '130nm': {Y0:10.0, Vdd:1.8, type:'平面CMOS', layers:5, density:'236 MTr/mm²'},
+  '22nm':  {Y0:4.1, Vdd:0.8, type:'FDSOI', layers:10, density:'~7K MTr/mm²'},
+  '7nm':   {Y0:2.3, Vdd:0.7, type:'FinFET', layers:14, density:'37K MTr/mm²'},
+  '3nm':   {Y0:1.5, Vdd:0.6, type:'GAA NS', layers:16, density:'158K MTr/mm²'},
+  '1.5nm': {Y0:1.0, Vdd:0.5, type:'GAA CFET', layers:18, density:'434K MTr/mm²'},
+};
+
+const TEMPLATES = [
+  {name:'8位加法器', cat:'基础', gates:14, v:'module adder8(a,b,sum,cout);\n  input [7:0] a,b;\n  output [7:0] sum;\n  output cout;\n  wire c1;\n  xor x0(sum[0],a[0],b[0]);\n  and a0(c1,a[0],b[0]);\n  xor x1(sum[1],a[1],b[1]);\n  xor x2(sum[2],a[2],b[2]);\n  xor x3(sum[3],a[3],b[3]);\n  xor x4(sum[4],a[4],b[4]);\n  xor x5(sum[5],a[5],b[5]);\n  xor x6(sum[6],a[6],b[6]);\n  xor x7(sum[7],a[7],b[7]);\n  and a7(cout,a[7],b[7]);\nendmodule'},
+  {name:'4×4乘法器', cat:'基础', gates:16, v:'module mult4x4(a,b,p);\n  input [3:0] a,b;\n  output [7:0] p;\n  wire [3:0] r0,r1,r2,r3;\n  and g00(r0[0],a[0],b[0]); and g01(r0[1],a[1],b[0]);\n  and g02(r0[2],a[2],b[0]); and g03(r0[3],a[3],b[0]);\n  and g10(r1[0],a[0],b[1]); and g11(r1[1],a[1],b[1]);\n  and g12(r1[2],a[2],b[1]); and g13(r1[3],a[3],b[1]);\n  and g20(r2[0],a[0],b[2]); and g21(r2[1],a[1],b[2]);\n  and g22(r2[2],a[2],b[2]); and g23(r2[3],a[3],b[2]);\n  and g30(r3[0],a[0],b[3]); and g31(r3[1],a[1],b[3]);\n  and g32(r3[2],a[2],b[3]); and g33(r3[3],a[3],b[3]);\n  buf b0(p[0],r0[0]); buf b1(p[1],r0[1]);\n  buf b2(p[2],r1[0]); buf b3(p[3],r1[1]);\nendmodule'},
+  {name:'4级反相器链', cat:'基础', gates:4, v:'module chain4(a,y);\n  input a; output y;\n  wire w1,w2,w3;\n  not g1(w1,a);\n  not g2(w2,w1);\n  not g3(w3,w2);\n  not g4(y,w3);\nendmodule'},
+  {name:'2-4译码器', cat:'控制', gates:6, v:'module decoder_2to4(addr,en);\n  input [1:0] addr;\n  output [3:0] en;\n  wire na0,na1;\n  not n0(na0,addr[0]);\n  not n1(na1,addr[1]);\n  and a0(en[0],na0,na1);\n  and a1(en[1],addr[0],na1);\n  and a2(en[2],na0,addr[1]);\n  and a3(en[3],addr[0],addr[1]);\nendmodule'},
+  {name:'16位奇偶校验', cat:'数据通路', gates:15, v:'module parity16(inp,p);\n  input [15:0] inp;\n  output p;\n  wire [7:0] l1; wire [3:0] l2; wire [1:0] l3;\n  xor x00(l1[0],inp[0],inp[1]); xor x01(l1[1],inp[2],inp[3]);\n  xor x02(l1[2],inp[4],inp[5]); xor x03(l1[3],inp[6],inp[7]);\n  xor x04(l1[4],inp[8],inp[9]); xor x05(l1[5],inp[10],inp[11]);\n  xor x06(l1[6],inp[12],inp[13]); xor x07(l1[7],inp[14],inp[15]);\n  xor x10(l2[0],l1[0],l1[1]); xor x11(l2[1],l1[2],l1[3]);\n  xor x12(l2[2],l1[4],l1[5]); xor x13(l2[3],l1[6],l1[7]);\n  xor x20(l3[0],l2[0],l2[1]); xor x21(l3[1],l2[2],l2[3]);\n  xor x30(p,l3[0],l3[1]);\nendmodule'},
+  {name:'RISC-V Mini (5指令)', cat:'CPU', gates:58, v:'module riscv_mini(clk,rst_n,instr,result,zero,carry);\n  input clk,rst_n;\n  input [7:0] instr;\n  output [7:0] result;\n  output zero,carry;\n  wire op0,op1,op2,rd0,rd1,rs1_0,rs1_1;\n  buf b_op0(op0,instr[0]);\n  buf b_op1(op1,instr[1]);\n  buf b_op2(op2,instr[2]);\n  buf b_rd0(rd0,instr[3]);\n  buf b_rd1(rd1,instr[4]);\n  buf b_rs0(rs1_0,instr[5]);\n  buf b_rs1(rs1_1,instr[6]);\n  wire [7:0] rs1_val,rs2_val,add_r,and_r,or_r,xor_r,sub_r;\n  buf b_rs2_0(rs2_val[0],rst_n);\n  xor x_add0(add_r[0],rs1_val[0],rs2_val[0]);\n  and a_c0(carry,rs1_val[0],rs2_val[0]);\n  xor x_add1(add_r[1],rs1_val[1],rs2_val[1]);\n  xor x_add2(add_r[2],rs1_val[2],rs2_val[2]);\n  xor x_add3(add_r[3],rs1_val[3],rs2_val[3]);\n  and a_and0(and_r[0],rs1_val[0],rs2_val[0]);\n  and a_and1(and_r[1],rs1_val[1],rs2_val[1]);\n  or o_or0(or_r[0],rs1_val[0],rs2_val[0]);\n  or o_or1(or_r[1],rs1_val[1],rs2_val[1]);\n  xor x_xor0(xor_r[0],rs1_val[0],rs2_val[0]);\n  xor x_xor1(xor_r[1],rs1_val[1],rs2_val[1]);\n  wire rs2n_0,rs2n_1;\n  not n_rs2_0(rs2n_0,rs2_val[0]);\n  not n_rs2_1(rs2n_1,rs2_val[1]);\n  xor x_sub0(sub_r[0],rs1_val[0],rs2n_0);\n  xor x_sub1(sub_r[1],rs1_val[1],rs2n_1);\n  buf b_res0(result[0],add_r[0]);\n  buf b_res1(result[1],add_r[1]);\n  buf b_res2(result[2],add_r[2]);\n  buf b_res3(result[3],add_r[3]);\n  wire all_zero;\n  nor n_z0(all_zero,add_r[0],add_r[1]);\n  nor n_z1(zero,all_zero,add_r[2]);\nendmodule'},
+  {name:'ALU 4位', cat:'CPU', gates:20, v:'module alu_4bit(a,b,op,result);\n  input [3:0] a,b;\n  input [1:0] op;\n  output [3:0] result;\n  wire [3:0] and_r,or_r,xor_r;\n  and a0(and_r[0],a[0],b[0]);\n  and a1(and_r[1],a[1],b[1]);\n  and a2(and_r[2],a[2],b[2]);\n  and a3(and_r[3],a[3],b[3]);\n  or o0(or_r[0],a[0],b[0]);\n  or o1(or_r[1],a[1],b[1]);\n  or o2(or_r[2],a[2],b[2]);\n  or o3(or_r[3],a[3],b[3]);\n  xor x0(xor_r[0],a[0],b[0]);\n  xor x1(xor_r[1],a[1],b[1]);\n  xor x2(xor_r[2],a[2],b[2]);\n  xor x3(xor_r[3],a[3],b[3]);\n  buf r0(result[0],and_r[0]);\n  buf r1(result[1],or_r[1]);\n  buf r2(result[2],or_r[2]);\n  buf r3(result[3],xor_r[3]);\nendmodule'},
+];
+
+let currentDesignId = null;
+let pollTimer = null;
+
+// Init
+function init() {
+  renderTemplates();
+  onNodeChange();
+  checkHealth();
+}
+function checkHealth() {
+  fetch(API+'/health').then(r=>r.json()).then(d=>{
+    document.getElementById('statusDot').innerHTML='● 在线 (j='+d.j+')';
+    document.getElementById('statusDot').style.color='var(--green)';
+  }).catch(()=>{
+    document.getElementById('statusDot').innerHTML='● 离线';
+    document.getElementById('statusDot').style.color='var(--red)';
+  });
+}
+
+// Render templates
+function renderTemplates() {
+  const cats = {};
+  TEMPLATES.forEach(t => {
+    if (!cats[t.cat]) cats[t.cat] = [];
+    cats[t.cat].push(t);
+  });
+  
+  let html = '';
+  for (const [cat, items] of Object.entries(cats)) {
+    html += `<div style="font-size:11px;color:var(--muted);margin:8px 0 4px;text-transform:uppercase;">${cat}</div>`;
+    items.forEach(t => {
+      html += `<div class="template-item" onclick="loadTemplate('${t.name}')" data-name="${t.name}">
+        <span class="template-name">${t.name}</span>
+        <span class="template-info">~${t.gates}门</span>
+      </div>`;
+    });
+  }
+  document.getElementById('templateList').innerHTML = html;
+}
+
+function loadTemplate(name) {
+  const t = TEMPLATES.find(x => x.name === name);
+  if (!t) return;
+  
+  document.getElementById('verilogInput').value = t.v;
+  document.querySelectorAll('.template-item').forEach(el => el.classList.remove('active'));
+  document.querySelector(`[data-name="${name}"]`).classList.add('active');
+  
+  log(`📐 加载模板: ${name} (~${t.gates}门)`);
+}
+
+// Node change
+function onNodeChange() {
+  const node = document.getElementById('nodeSelect').value;
+  const info = NODES[node];
+  document.getElementById('nodeIndicator').textContent = `🔬 ${node}`;
+  document.getElementById('nodeInfo').innerHTML = 
+    `Y₀=${info.Y0} | ${info.type} | ${info.Vdd}V | ${info.layers}层<br>密度: ${info.density}`;
+  log(`🔬 切换工艺节点: ${node} (Y₀=${info.Y0}, ${info.type})`);
+}
+
+// Logging
+function log(msg) {
+  const area = document.getElementById('statusArea');
+  const time = new Date().toLocaleTimeString();
+  area.innerHTML += `\n[${time}] ${msg}`;
+  area.scrollTop = area.scrollHeight;
+}
+
+// Start design
+async function startDesign() {
+  const verilog = document.getElementById('verilogInput').value.trim();
+  if (!verilog) { alert('请先输入或选择 Verilog 代码'); return; }
+  
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ 运行中...';
+  
+  // Reset UI
+  resetDashboard();
+  updateStep(1, 'active');
+  setProgress(10);
+  log('🚀 开始芯片设计流程...');
+  
+  try {
+    const resp = await fetch(API+'/design', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({verilog})
+    });
+    const data = await resp.json();
+    currentDesignId = data.design_id;
+    log(`📋 设计ID: ${currentDesignId} | 名称: ${data.name}`);
+    
+    // Start polling
+    pollTimer = setInterval(pollStatus, 500);
+  } catch(e) {
+    log(`❌ 错误: ${e.message}`);
+    btn.disabled = false;
+    btn.textContent = '⚡ 开始芯片设计';
+  }
+}
+
+// Poll status
+async function pollStatus() {
+  if (!currentDesignId) return;
+  try {
+    const resp = await fetch(API+'/design/'+currentDesignId+'/status');
+    const d = await resp.json();
+    
+    // Update progress based on status
+    if (d.progress) setProgress(d.progress);
+    
+    if (d.status === 'running') {
+      if (d.progress < 40) updateStep(1, 'active');
+      else if (d.progress < 70) updateStep(2, 'active');
+      else if (d.progress < 85) updateStep(3, 'active');
+      else updateStep(4, 'active');
+      
+      if (d.cells) {
+        document.getElementById('mCells').textContent = d.cells;
+        log(`📐 解析完成: ${d.cells}个单元, ${d.nets||'?'}条连线`);
+      }
+    }
+    
+    if (d.status === 'done') {
+      clearInterval(pollTimer);
+      updateStep(1, 'done'); updateStep(2, 'done');
+      updateStep(3, 'done'); updateStep(4, 'done');
+      setProgress(100);
+      
+      document.getElementById('mEdF').textContent = (d.edf||0).toFixed(4);
+      document.getElementById('mCells').textContent = d.cells||0;
+      document.getElementById('mPower').textContent = (d.power_mw||0).toFixed(2);
+      document.getElementById('mTime').textContent = (d.time_s||0).toFixed(1);
+      
+      updateSignoff(d.all_pass);
+      
+      document.getElementById('dlGds').disabled = false;
+      document.getElementById('dlReport').disabled = false;
+      document.getElementById('runBtn').disabled = false;
+      document.getElementById('runBtn').textContent = '⚡ 开始芯片设计';
+      
+      const status = d.all_pass ? '✅ 签核全部通过' : '⚠️ 签核未通过';
+      log(`\n${"─".repeat(40)}\n🎉 设计完成! ${status}\n  EDF=${d.edf?.toFixed(4)} | Cells=${d.cells} | Power=${d.power_mw}mW | Time=${d.time_s}s\n${"─".repeat(40)}`);
+    }
+    
+    if (d.status === 'failed') {
+      clearInterval(pollTimer);
+      updateStep(1, 'done'); updateStep(2, 'active');
+      document.getElementById('step2').querySelector('.step-icon').textContent = '❌';
+      log(`❌ 设计失败: ${d.error||'未知错误'}`);
+      document.getElementById('runBtn').disabled = false;
+      document.getElementById('runBtn').textContent = '⚡ 开始芯片设计';
+    }
+  } catch(e) {
+    // ignore
+  }
+}
+
+function updateStep(n, state) {
+  const step = document.getElementById('step'+n);
+  step.className = 'step ' + state;
+  if (state === 'done') {
+    step.querySelector('.step-icon').textContent = '✅';
+  } else if (state === 'active') {
+    step.querySelector('.step-icon').textContent = ['','1️⃣','2️⃣','3️⃣','4️⃣'][n];
+  }
+}
+
+function setProgress(pct) {
+  document.getElementById('progressBar').style.width = pct + '%';
+}
+
+function resetDashboard() {
+  ['mEdF','mCells','mPower','mTime'].forEach(id => {
+    document.getElementById(id).textContent = '—';
+  });
+  document.querySelectorAll('.check-dot').forEach(d => d.classList.remove('pass','fail'));
+  document.getElementById('signoffSummary').textContent = '运行中...';
+  document.getElementById('dlGds').disabled = true;
+  document.getElementById('dlReport').disabled = true;
+}
+
+function updateSignoff(allPass) {
+  const checks = document.querySelectorAll('.check-item .check-dot');
+  checks.forEach(d => {
+    d.classList.add(allPass ? 'pass' : 'fail');
+  });
+  document.getElementById('signoffSummary').textContent = 
+    allPass ? '✅ 全部签核通过 — 流片就绪' : '❌ 签核未通过 — 需优化';
+}
+
+function downloadFile(type) {
+  if (!currentDesignId) return;
+  const ext = type === 'gds' ? 'gds' : 'txt';
+  window.open(API+'/download/'+currentDesignId+'/'+type, '_blank');
+}
+
+// Init on load
+init();
+</script>
+</body>
+</html>

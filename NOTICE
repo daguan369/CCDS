@@ -1,0 +1,11 @@
+芯片自动研发系统 (CCDS v40 demo prototype)
+Copyright 2026 The CCDS Authors
+
+Required Notice: Copyright 2026 The CCDS Authors
+
+This repository is source-available under the PolyForm Noncommercial License 1.0.0
+(see LICENSE). Commercial use requires a separate written commercial license
+from the copyright holder (see COMMERCIAL_LICENSE.md).
+
+This project is a demonstration-level RTL-to-GDS prototype; it is NOT a
+tape-out-ready EDA replacement. See OPEN_SOURCE_AUDIT.md.
